@@ -1,0 +1,13 @@
+unityVersion=6000.3.27f1
+platform=WindowsPlayer
+gpu=Intel(R) Iris(R) Xe Graphics (Direct3D11)
+utc=2026-12-09T22:27:49.0797083Z
+before.fonts=LiberationSans SDF (+1 fallback)
+before.missingCount=39
+before.missingChars=歡迎來到像素地牢！你撿起了一把生鏽的短劍。「小心，前方有鼠王出沒」命值金幣深度
+before.frames=116
+install=True
+after.missingCount=0
+after.missingChars=
+after.frames=116
+after.dynamicGlyphs=40

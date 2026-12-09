@@ -1,0 +1,32 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/capture/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+.vs/
+.idea/
+# Imported at setup time from Unity's package (not ours to redistribute)
+/Assets/TextMesh Pro/
+/Assets/TextMesh Pro.meta
+# Created by the default com.unity.purchasing package
+/Assets/Resources/
+/Assets/Resources.meta
+# Font binary: download with tools/get-font.* (licence text in Assets/Fonts/OFL.txt is committed)
+/Assets/Fonts/*.otf
+/Assets/Fonts/*.ttf
+# Evidence binaries are published on the site; keep only the text results in git
+/evidence/*.png
+/evidence/*.mp4
+/evidence/frames-sample/
+/evidence/logs/
+__pycache__/
