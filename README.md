@@ -1,49 +1,58 @@
-# Unity CJK fallback demo (TextMeshPro) — fixes Chinese text showing as □□□
+# Unity 中文字變方框（□□□）的修法：TextMeshPro 動態替代字型
 
-**Symptom:** Chinese strings from your localization table show as empty boxes (or nothing) in TextMeshPro, because the font asset only has Latin glyphs.
+做中文化的時候很常遇到這個問題：翻譯表裡的中文，到了 TextMeshPro 上全部變成空心方框，或是直接不見。原因通常是主要字型只收了拉丁字母，沒有中文字。這個專案是我整理的兩種解法，附一個可以直接跑的 demo。
 
-## Option A – dynamic CJK fallback (fastest, recommended first)
-1. Download a CJK font you may embed, e.g. *Noto Sans TC* (SIL Open Font License 1.1) and put it at `Assets/Fonts/`. Keep the licence file next to it.
-2. Copy `Assets/Scripts/*.cs` into your project.
-3. Add `CjkFallbackInstaller` to a GameObject in your first scene. Drag the font into *Cjk Source Font*; leave *Primary Font* empty to use TMP's default font.
-4. Optionally list a few strings in *Sample Strings*; any character that still cannot be drawn is logged by `MissingGlyphReport`.
+## 方法 A：動態 CJK 替代字型（建議先試這個）
 
-Pros: no atlas to maintain, build stays small, new strings just work. Cons: glyphs are rasterised at runtime the first time they appear (a tiny hitch on first use), and the font file ships in the build (≈ 5–15 MB depending on the font).
+1. 下載一套可以內嵌的中文字型，例如 Noto Sans TC（SIL Open Font License 1.1），放到 `Assets/Fonts/`，授權檔也一起放在旁邊。
+2. 把 `Assets/Scripts/*.cs` 複製到你的專案。
+3. 在第一個場景放一個 GameObject，掛上 `CjkFallbackInstaller`。把字型拖到 *Cjk Source Font*；*Primary Font* 留空的話會用 TMP 的預設字型。
+4. 想順便檢查的話，可以在 *Sample Strings* 填幾段文字，還畫不出來的字 `MissingGlyphReport` 會寫進 Console。
 
-## Option B – static subset atlas (best for consoles / strict size budgets)
+這樣做不用自己維護字圖集，打包出來的檔案也不會因為事先塞幾千個字而變大，之後翻譯新增的字也能直接顯示。缺點是每個字第一次出現時要在執行期間畫進圖集，第一次用到可能會有一點點卡頓，而且字型檔會跟著打包（看字型大約 5 到 15 MB）。
+
+## 方法 B：靜態子集字圖集（主機平台或檔案大小很嚴的時候用）
+
 1. `python3 tools/extract_chars.py Localization/zh-TW.json > characters.txt`
-2. *Window ▸ TextMeshPro ▸ Font Asset Creator*, source font = your CJK font, *Character Set = Characters from File*, pick `characters.txt`, atlas 2048², mode *SDFAA*, click *Generate*, save the asset.
-3. Add that asset to your primary font's *Fallback Font Asset List* (or *Project Settings ▸ TextMeshPro ▸ Settings ▸ Fallback Font Assets*).
-4. Re-run step 1–2 whenever translators add new characters (put it in your build checklist).
+2. 打開 *Window ▸ TextMeshPro ▸ Font Asset Creator*，來源字型選你的中文字型，*Character Set* 選 *Characters from File* 並指定 `characters.txt`，圖集設 2048²、模式選 *SDFAA*，按 *Generate* 後存成字型資產。
+3. 把這個資產加到主要字型的 *Fallback Font Asset List*（或 *Project Settings ▸ TextMeshPro ▸ Settings ▸ Fallback Font Assets*）。
+4. 翻譯之後如果加了新的字，要重跑第 1、2 步，最好寫進出版本前的檢查清單。
 
-## Notes from real localization work
-- Check **all** dialogue/UI text, not only menus; one missing character (e.g. a rare 祕) still shows as a box.
-- Keep Latin and Chinese in one string readable: add a half-width space between Latin terms/numbers and Chinese.
-- Line-breaking: enable *Wrapping* and avoid manual \n inside Chinese sentences; TMP can break between any two CJK characters, so check kinsoku (don't start a line with 。，！).
-- Windows/macOS system fonts are **not** available on Android/iOS/consoles. Always ship your own font.
+## 實際做中文化時踩過的地方
 
-## Status (tested)
-- **Compiled and tested on 10 Dec 2026 in Unity 6000.3.27f1** (Unity 6.3, built-in render pipeline, TextMeshPro from `com.unity.ugui` 2.0.0), as a Windows 64-bit Mono player build running on an Intel Iris Xe laptop. No compiler errors in the demo scripts.
-- Result of that run (`evidence/results.txt`): with the default TMP font *LiberationSans SDF* `MissingGlyphReport` found **39** characters it cannot draw (rendered as boxes); after `CjkFallbackInstaller.Install()` it found **0**, and 40 CJK glyphs were rasterised into the dynamic atlas at runtime.
-- Before/after renders and a 39-second video of that run: https://jun-localization.wuyoung877.workers.dev/unity-cjk-fix (stills: /img/unity-cjk-before.png, /img/unity-cjk-after.png, video: /img/unity-cjk-before-after.mp4).
-- Not re-tested: Unity 2021/2022 with the separate `com.unity.textmeshpro` 3.x package (same API names; check before promising), mobile/console builds, URP/HDRP.
-- `tools/extract_chars.py` was run and verified on the sample translations of the Pixel Dungeon case study.
+- 對話和所有 UI 文字都要檢查，不要只看選單。只要漏一個字（例如比較少見的「祕」），那個字還是會變方框。
+- 同一句裡中英文混在一起時，在英文或數字和中文之間加一個半形空格會比較好讀。
+- 換行要把 *Wrapping* 打開，中文句子裡盡量不要手動加 \n。TMP 可以在任兩個中文字之間斷行，所以要留意標點，不要讓「。，！」出現在行首。
+- Windows 和 macOS 的系統字型在 Android、iOS 和主機上不存在，一定要自己附字型。
 
-## Run the demo yourself
-1. Get the font (not stored in git): run `tools/get-font.ps1` (Windows) or `tools/get-font.sh`, which downloads *NotoSansTC-Regular.otf* into `Assets/Fonts/`. Do this **before** opening the project so the font keeps its GUID from the committed `.meta`.
-2. Open the folder with Unity 6000.3.x (Hub ▸ Add project from disk), or in batchmode:
-   - `Unity -batchmode -projectPath . -executeMethod CjkFallbackDemo.EditorTools.DemoBuilder.ImportTmpEssentials -logFile import.log` (no `-quit`: it exits when the TMP Essential Resources import finishes)
-   - `Unity -batchmode -quit -projectPath . -executeMethod CjkFallbackDemo.EditorTools.DemoBuilder.BuildDemo -logFile build.log` (creates `Assets/Scenes/Demo.unity` and builds `Build/CjkFallbackDemo.exe`)
-3. Run `Build/CjkFallbackDemo.exe -captureDir capture`: it renders a title card, the *before* state, calls `CjkFallbackInstaller.Install()`, renders the *after* state, writes `title.png`, `before.png`, `after.png`, typing frames and `results.txt`, then quits.
+## 測試結果
 
-## Files
-- `Assets/Scripts/CjkFallbackInstaller.cs` – the fix (dynamic fallback; `Install()` is public, `installOnAwake` on by default).
-- `Assets/Scripts/MissingGlyphReport.cs` – `Check()` / `CountMissing()` coverage helper.
-- `Assets/Scripts/DemoCapture.cs` – demo only: before/after capture to PNG/JPG.
-- `Assets/Editor/DemoBuilder.cs` – demo only: batchmode import, scene setup, player build.
-- `tools/extract_chars.py` – unique-character list for a static subset atlas (Option B).
+2026 年 12 月 10 日在 Unity 6000.3.27f1（Unity 6.3，內建渲染管線，TextMeshPro 來自 `com.unity.ugui` 2.0.0）編譯並實際跑過，是 Windows 64 位元 Mono 版本，機器是 Intel Iris Xe 筆電。demo 的程式沒有編譯錯誤。
 
-## Licences
-- Scripts in this repository: MIT.
-- **Noto Sans TC** (`Assets/Fonts/NotoSansTC-Regular.otf`, downloaded by `tools/get-font.*` from github.com/notofonts/noto-cjk) is © Google / Adobe and licensed under the **SIL Open Font License 1.1**; the full licence text is in `Assets/Fonts/OFL.txt`. The OFL allows bundling the font in games and apps, including commercial ones; the font itself may not be sold on its own, and a modified version must not use the reserved name "Noto".
-- TextMeshPro Essential Resources (LiberationSans) are imported from Unity's package at setup time and are not redistributed here.
+那次的結果記在 `evidence/results.txt`：用 TMP 預設字型 *LiberationSans SDF* 時，`MissingGlyphReport` 找到 **39** 個畫不出來的字（畫面上是方框）；呼叫 `CjkFallbackInstaller.Install()` 之後變成 **0** 個，執行期間有 40 個中文字被畫進動態圖集。
+
+修改前後的截圖和一段 39 秒的錄影放在這裡：https://jun-localization.wuyoung877.workers.dev/unity-cjk-fix （截圖：/img/unity-cjk-before.png、/img/unity-cjk-after.png，影片：/img/unity-cjk-before-after.mp4）。
+
+還沒重新測過的部分：使用獨立 `com.unity.textmeshpro` 3.x 套件的 Unity 2021/2022（API 名稱一樣，但要先確認）、手機和主機版本，以及 URP/HDRP。`tools/extract_chars.py` 有拿 Pixel Dungeon 案例的範例翻譯實際跑過。
+
+## 自己跑 demo
+
+1. 先取得字型（沒有放進 git）：執行 `tools/get-font.ps1`（Windows）或 `tools/get-font.sh`，會把 *NotoSansTC-Regular.otf* 下載到 `Assets/Fonts/`。要在打開專案**之前**做，字型才會沿用已經提交的 `.meta` 裡的 GUID。
+2. 用 Unity 6000.3.x 開啟這個資料夾（Hub ▸ Add project from disk），或用 batchmode：
+   - `Unity -batchmode -projectPath . -executeMethod CjkFallbackDemo.EditorTools.DemoBuilder.ImportTmpEssentials -logFile import.log`（不要加 `-quit`，TMP Essential Resources 匯入完它會自己結束）
+   - `Unity -batchmode -quit -projectPath . -executeMethod CjkFallbackDemo.EditorTools.DemoBuilder.BuildDemo -logFile build.log`（建立 `Assets/Scenes/Demo.unity`，並打包出 `Build/CjkFallbackDemo.exe`）
+3. 執行 `Build/CjkFallbackDemo.exe -captureDir capture`：它會先畫標題，再畫修改前的畫面，接著呼叫 `CjkFallbackInstaller.Install()`，畫修改後的畫面，寫出 `title.png`、`before.png`、`after.png`、打字過程的影格和 `results.txt`，然後關閉。
+
+## 檔案
+
+- `Assets/Scripts/CjkFallbackInstaller.cs`：修正本身（動態替代字型）。`Install()` 是公開的，`installOnAwake` 預設開啟。
+- `Assets/Scripts/MissingGlyphReport.cs`：檢查字型涵蓋範圍的工具，有 `Check()` 和 `CountMissing()`。
+- `Assets/Scripts/DemoCapture.cs`：只有 demo 用，把修改前後的畫面存成 PNG/JPG。
+- `Assets/Editor/DemoBuilder.cs`：只有 demo 用，負責 batchmode 匯入、建立場景和打包。
+- `tools/extract_chars.py`：列出方法 B 需要的不重複字元。
+
+## 授權
+
+- 這個 repo 裡的程式碼：MIT。
+- **Noto Sans TC**（`Assets/Fonts/NotoSansTC-Regular.otf`，由 `tools/get-font.*` 從 github.com/notofonts/noto-cjk 下載）著作權屬於 Google / Adobe，授權是 **SIL Open Font License 1.1**，完整條文在 `Assets/Fonts/OFL.txt`。OFL 允許把字型包進遊戲和 App，商業用途也可以；但字型本身不能單獨拿來賣，修改過的版本也不能沿用保留名稱「Noto」。
+- TextMeshPro Essential Resources（LiberationSans）是設定時從 Unity 的套件匯入的，這裡沒有再散布。
